@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TAKAGI: Naik Level, Makin Jago Kali Bagi</title>
+<meta name="claude:search" content="TAKAGI (Tangga Kali Bagi), bertampilan cerah bergaya tangga. Aplikasi asesmen untuk mengukur level berpikir murid SD pada perkalian dan pembagian berdasarkan Taksonomi SOLO. Murid memilih satu dari lima level lalu mengerjakan soal, dan guru merekap hasil serta menyalin laporan untuk orang tua. Tampilan cerah bergaya tangga level.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#1d2a5b;--mute:#566092;--card:#fff;--pri:#ff6b35;--pri-d:#c9461a;--sel:#2f5bea;--sel-bg:#e3eaff;--ok:#178a5a;--gold:#ffbf1f;--line:#d5ddf5;--bad:#c02f3c}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:#24356f;color:var(--ink);font:500 1rem/1.4 Fredoka,system-ui,sans-serif}
+#app{width:100%;min-height:100vh;min-height:100dvh;padding:1rem;background:#a9dcff url(latar.jpg) center/cover no-repeat}
+/* layar tegak: latar diam di belakang isi yang digulir */
+@media (orientation:portrait){
+ body::before{content:"";position:fixed;inset:0;z-index:-1;background:#a9dcff url(latar-tegak.jpg) center bottom/cover no-repeat}
+ body{background:transparent}
+ #app{background:none}
+}
+/* layar lebar: panggung 16:9 */
+@media (orientation:landscape) and (min-width:700px){
+ html{font-size:clamp(11px,min(1.33vw,2.36vh),30px)}
+ #app{width:min(100vw,177.78vh);height:min(56.25vw,100vh);width:min(100vw,177.78dvh);height:min(56.25vw,100dvh);min-height:0;overflow:auto;padding:.7rem 2%;display:flex;flex-direction:column}
+ #app>*{flex:none;width:100%}
+ #app>:first-child{margin-top:auto}
+ #app>:last-child{margin-bottom:auto}
+ .duo{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+}
+/* sisakan sisi kiri dan kanan agar tangga pada latar terlihat */
+@media (orientation:landscape) and (min-width:900px){#app{padding-left:9%;padding-right:9%}}
+h1{font-size:2rem;line-height:1.1;margin:0;font-weight:700}h2{font-size:1.25rem;margin:0 0 .4rem}
+p{margin:.4rem 0}
+.wrap{max-width:46rem;margin:0 auto}
+.card{background:#fffffff2;border-radius:1.3rem;padding:1rem 1.1rem;margin:.6rem 0;box-shadow:0 .35rem 0 #1d2a5b22}
+.mute{color:var(--mute);font-size:.88rem}
+button{font:inherit;cursor:pointer;border:.14rem solid var(--line);background:#fff;color:var(--ink);border-radius:.9rem;padding:.55rem 1rem;min-height:2.5rem;box-shadow:0 .22rem 0 var(--line);touch-action:manipulation}
+button:active{transform:translateY(.18rem);box-shadow:none}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700;font-size:1.15rem;box-shadow:0 .28rem 0 var(--pri-d)}
+button[aria-pressed=true],.opt.sel{border-color:var(--sel);background:var(--sel-bg);box-shadow:0 .22rem 0 var(--sel);font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:.2rem solid var(--sel);outline-offset:.15rem}
+input,textarea,select{font:inherit;width:100%;border:.14rem solid var(--line);border-radius:.8rem;padding:.5rem .8rem;color:var(--ink);background:#fff}
+label{display:block;font-weight:600;margin:.55rem 0 .25rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap}.row>*{flex:1 1 6rem}
+.opt{display:block;width:100%;text-align:left;margin:.45rem 0}
+.kredit{display:inline-block;background:#ffffffd9;border-radius:2rem;padding:.1rem .8rem}
+.judul{display:flex;align-items:center;gap:.8rem}
+.judul svg{width:4.6rem;height:4.6rem;flex:none}
+.logo{font-size:2.9rem;font-weight:700;letter-spacing:.06em;color:var(--pri);-webkit-text-stroke:.3rem #fff;paint-order:stroke fill;text-shadow:0 .25rem 0 #1d2a5b33;line-height:1}
+.slogan{font-weight:600;font-size:1.05rem;display:inline-block;background:#ffffffe6;border-radius:2rem;padding:.05rem .7rem;margin-top:.25rem}
+/* tangga level: makin tinggi makin panjang */
+.tangga{display:flex;flex-direction:column-reverse;gap:.45rem}
+.tangga button{display:flex;align-items:center;gap:.7rem;text-align:left;border:0;background:var(--w);width:var(--p);padding:.4rem .8rem;box-shadow:0 .25rem 0 #1d2a5b33;line-height:1.15}
+.tangga b{display:grid;place-items:center;width:1.9rem;height:1.9rem;flex:none;border-radius:50%;background:#fff;font-size:1.15rem}
+.tangga small{display:block;font-size:.76rem}
+.tangga button[aria-pressed=true]{background:var(--w);outline:.24rem solid var(--ink);box-shadow:0 .25rem 0 var(--ink)}
+/* layar soal */
+.kepala{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-weight:600}
+.pil{background:#fff;border-radius:2rem;padding:.2rem .9rem}
+.steps{height:.8rem;border-radius:1rem;background:#fff;margin:.5rem 0;overflow:hidden}
+.steps span{display:block;height:100%;background:var(--gold);border-radius:1rem}
+.q{font-size:1.65rem;font-weight:700;margin:.2rem 0 .8rem;line-height:1.3}
+.dots{display:grid;gap:.45rem;justify-content:center;margin:.6rem 0}
+.dots i{width:1.6rem;height:1.6rem;border-radius:50%;background:var(--pri);box-shadow:inset -.2rem -.25rem 0 #0002}
+.pilihan .opt{font-size:1.1rem;padding:.7rem 1rem}
+#ans{font-size:2.2rem;text-align:center;font-weight:700;padding:.2rem}
+.tombol{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin:.6rem 0}
+.tombol button{font-size:1.5rem;font-weight:700;min-height:2.9rem;padding:.2rem}
+.err{color:var(--bad);font-weight:700;min-height:1.4em;margin:.2rem 0}
+.bintang{font-size:3.4rem;text-align:center;color:var(--gold);letter-spacing:.2rem;line-height:1.1}
+.bintang i{font-style:normal;color:var(--line)}
+.ladder div{display:flex;justify-content:space-between;padding:.5rem .8rem;border-radius:.7rem;border:.14rem solid var(--line);margin:.4rem 0}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.88rem}td,th{border-bottom:1px solid var(--line);padding:.45rem;text-align:left;vertical-align:top}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.maskot{animation:ayun 3s ease-in-out infinite}
+@keyframes ayun{50%{transform:translateY(-.35rem)}}
+/* identitas, level, dan ikon diperbesar */
+.judul{justify-content:center;gap:1.1rem}
+.judul svg{width:6rem;height:6rem}
+.logo{font-size:4.1rem}
+.slogan{font-size:1.35rem}
+.kredit{font-size:1.05rem;color:var(--ink);font-weight:600}
+label{font-size:1.1rem}
+h2{font-size:1.45rem}
+.tangga{gap:.4rem}
+.tangga button{padding:.3rem .9rem;gap:.85rem}
+.tangga b{width:2.5rem;height:2.5rem;font-size:1.55rem}
+.tangga span{font-size:1.25rem;font-weight:700}
+.tangga small{font-size:.9rem;font-weight:500}
+.pil{font-size:1.15rem;padding:.25rem 1.1rem}
+.bintang{font-size:5rem}
+#mulai{font-size:1.4rem}
+.kaki{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+@media (max-width:520px){
+ .judul{gap:.6rem}.judul svg{width:4.4rem;height:4.4rem}
+ .logo{font-size:3.1rem;letter-spacing:.03em}.slogan{font-size:1.05rem}
+ .bintang{font-size:4rem}.tangga button{width:100%}
+}
+.q{font-size:1.9rem}
+.kop{margin:0;text-align:center}
+.kop img{width:100%;max-width:26rem;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 .3rem .5rem #1d2a5b33)}
+@media (orientation:landscape) and (min-width:700px){.duo{align-items:center}}
+@media (orientation:landscape) and (min-width:700px){
+ .kop img{width:auto;max-width:100%;height:min(27vh,27vw*.5625)}
+ .kop{margin:-.3rem 0 -.2rem}
+ .tangga button,.tangga>*{padding-top:.22rem!important;padding-bottom:.22rem!important}
+ .duo label{margin-top:.25rem!important;margin-bottom:.1rem!important}
+ .duo .card{padding-top:.5rem!important;padding-bottom:.6rem!important}
+ .duo{align-items:stretch}
+ .duo>div{display:flex;flex-direction:column}
+ .duo>div>.card{flex:1}
+}
+.kop{display:flex;align-items:flex-end;justify-content:center;gap:.4rem}
+.kop img{margin:0;min-width:0}
+.kop .halo{width:24%;height:auto;max-width:8rem}
+.kop img:not(.halo){width:74%}
+.pikir{display:block;width:auto;height:6.5rem;margin:.4rem 0 0 auto}
+.hore{width:auto;height:7.5rem}
+@media (orientation:landscape) and (min-width:700px){
+ .kop img:not(.halo){width:auto}
+ .kop .halo{width:auto;max-width:none;height:min(22vh,22vw*.5625);}
+ .kop::after{content:"";width:calc(min(22vh,22vw*.5625)*.95)}
+ .kop .halo{order:-1}
+ .kop::after{order:2}
+ .duo>div>.card:has(.pikir){justify-content:flex-start}
+ .pikir{height:min(24vh,24vw*.5625);margin-top:auto}
+ .card:has(textarea) .pikir,.card:has(.dots) .pikir{height:min(16vh,16vw*.5625)}
+ .hore{height:min(20vh,20vw*.5625)}
+}
+img.ik{height:1.4em;width:auto;vertical-align:middle;margin:-.2em 0}
+.pulau{position:relative;flex:none;width:4.2rem;height:2.7rem;font-style:normal}
+.pulau img{position:absolute;left:0;top:50%;transform:translateY(-52%);width:4.2rem;height:3.7rem;object-fit:contain}
+.tangga .pulau b{position:absolute;right:-.35rem;bottom:-.1rem;width:1.35rem;height:1.35rem;font-size:.9rem;box-shadow:0 1px 3px #1d2a5b66}
+.bintang img{height:1em;width:auto;margin:0 .05em;vertical-align:middle}
+#ops button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;padding-top:.25rem;padding-bottom:.25rem;line-height:1.2}
+#ops img.ik{height:2em;margin:0}
+.duo .card{padding-bottom:.5rem!important}
+@media (prefers-reduced-motion:no-preference){
+ @keyframes apung{50%{translate:0 -.28rem}}
+ @keyframes ayun{25%{rotate:-9deg}75%{rotate:9deg}}
+ @keyframes denyut{50%{scale:1.16}}
+ @keyframes terbang{50%{translate:.25rem -.25rem}}
+ @keyframes lompat{0%,100%{translate:0 0}40%{translate:0 -.7rem}60%{translate:0 0}80%{translate:0 -.25rem}}
+ @keyframes muncul{0%{scale:0;rotate:-90deg}70%{scale:1.25}100%{scale:1;rotate:0deg}}
+ .kop img:not(.halo){animation:apung 4s ease-in-out infinite}
+ .kop .halo,.pikir{animation:apung 2.6s ease-in-out infinite}
+ .hore{animation:lompat 1.6s ease-in-out infinite}
+ .pulau img{animation:apung 2.4s ease-in-out infinite}
+ .tangga button:nth-child(2) img{animation-delay:-.45s}
+ .tangga button:nth-child(3) img{animation-delay:-.9s}
+ .tangga button:nth-child(4) img{animation-delay:-1.35s}
+ .tangga button:nth-child(5) img{animation-delay:-1.8s}
+ #ops img.ik{animation:ayun 2.8s ease-in-out infinite}
+ #ops button:nth-child(2) img{animation-delay:-.9s}
+ #ops button:nth-child(3) img{animation-delay:-1.8s}
+ #mulai img.ik{animation:terbang 1.1s ease-in-out infinite}
+ #guru img.ik{animation:ayun 3.4s ease-in-out infinite}
+ #layar img.ik{animation:denyut 2.2s ease-in-out infinite}
+ .bintang img{animation:muncul .7s ease-out both}
+ .bintang img:nth-child(2){animation-delay:.25s}
+ .bintang img:nth-child(3){animation-delay:.5s}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const num=(q,a,extra)=>Object.assign({q,a:String(a),type:"num"},extra);
+const mc=(q,benar,salah,extra)=>Object.assign({q,a:benar,type:"mc",opts:shuffle([benar,...salah])},extra);
+const nama=()=>pick(["Ani","Budi","Citra","Dimas","Eka","Fajar","Gita","Hadi"]);
+const benda=()=>pick(["kelereng","permen","stiker","manik-manik"]);
+
+const LEVEL=[
+ {n:"Prastruktural",e:"Pre-structural",d:"Belum memahami konsep; jawaban meleset atau tidak relevan.",murid:"Menghitung benda dan kelompok",s:"Gunakan benda konkret: kelompokkan dan bagi rata kelereng atau sedotan."},
+ {n:"Unistruktural",e:"Uni-structural",d:"Menangkap satu aspek atau fakta tunggal saja.",murid:"Hafalan fakta kali dan bagi",s:"Latih fakta kali dan bagi 5 sampai 10 menit sehari."},
+ {n:"Multistruktural",e:"Multi-structural",d:"Menguasai beberapa fakta atau bagian, tetapi masih terpisah dan belum saling terhubung.",murid:"Menghitung bilangan lebih besar",s:"Latih langkah hitung bersusun dan soal cerita satu langkah."},
+ {n:"Relasional",e:"Relational",d:"Mampu mengaitkan antarbagian menjadi pola, sebab-akibat, atau kesatuan utuh.",murid:"Menghubungkan kali dan bagi",s:"Ajak mencari hubungan kali dan bagi serta menjelaskan pola."},
+ {n:"Abstrak Diperluas",e:"Extended Abstract",d:"Mampu mentransfer prinsip ke konteks baru, mengevaluasi, atau merancang solusi yang lebih luas.",murid:"Menilai dan merancang penyelesaian",s:"Berikan masalah terbuka dan minta anak menilai atau merancang cara sendiri."}
+];
+const OPH={K:"Perkalian",B:"Pembagian",C:"Campuran"};
+
+/* BANK[op][level-1] = daftar bentuk soal; angka diacak */
+const BANK={
+K:[
+ [
+  ()=>{const r=R(2,5),c=R(2,6);return num("Berapa banyak semua lingkaran ini?",r*c,{dots:[r,c]})},
+  ()=>{const a=R(2,4),b=R(2,9);return num(Array(a).fill(b).join(" + ")+" = …",a*b)},
+  ()=>{const k=R(2,5),m=R(1,4);return num(`Lanjutkan hitungan loncat: ${[0,1,2].map(i=>(m+i)*k).join(", ")}, …`,(m+3)*k)}
+ ],[
+  ()=>{const a=R(1,10),b=R(2,10);return num(`${a} × ${b} = …`,a*b)},
+  ()=>{const a=R(6,9),b=R(3,9);return num(`${a} × ${b} = …`,a*b)},
+  ()=>{const a=R(3,5),b=R(2,9);return mc(Array(a).fill(b).join(" + ")+" sama dengan …",`${a} × ${b}`,[`${a} + ${b}`,`${a} × ${a+b}`,`${a+1} × ${b}`])}
+ ],[
+  ()=>{const a=R(13,48),b=R(3,9);return num(`${a} × ${b} = …`,a*b)},
+  ()=>{const a=R(12,95),b=pick([10,100]);return num(`${a} × ${b} = …`,a*b)},
+  ()=>{const a=R(12,35),b=R(11,25);return num(`${a} × ${b} = …`,a*b)},
+  ()=>{const a=R(6,15),b=R(12,24);return num(`Ada ${a} kotak. Setiap kotak berisi ${b} pensil. Berapa pensil seluruhnya?`,a*b)}
+ ],[
+  ()=>{const t=R(2,6)*10,u=R(3,8),b=R(4,9);return num(`${t+u} × ${b} = (${t} × ${b}) + (□ × ${b}). Berapa □?`,u)},
+  ()=>{const a=R(6,12),b=R(6,15);return num(`□ × ${a} = ${a*b}. Berapa □?`,b)},
+  ()=>{const a=R(4,8),b=R(6,12),c=R(5,a*b-5);return num(`${nama()} membeli ${a} bungkus, tiap bungkus berisi ${b} ${benda()}. Ia membagikan ${c} buah. Berapa sisanya?`,a*b-c)},
+  ()=>{const a=R(14,60),b=R(5,9);return mc(`Tanpa menghitung semuanya: ${a} × ${b+1} lebih besar berapa dari ${a} × ${b}?`,String(a),[String(b),"1",String(a+b)])},
+  ()=>{const a=R(3,9),b=R(11,19),n=a*b;return mc(`Diketahui ${a} × ${b} = ${n}. Kalimat mana yang pasti benar?`,`${n} : ${b} = ${a}`,[`${n} : ${a} = ${a}`,`${b} : ${a} = ${n}`,`${n} − ${a} = ${b}`])}
+ ],[
+  ()=>{const a=R(12,30),b=R(4,9),n=a*b;return num(`Jika ${a} × ${b} = ${n}, berapa hasil ${a*2} × ${b*5}? Gunakan hubungannya.`,n*10,{why:1})},
+  ()=>{let a,b;do{a=R(13,39);b=R(4,9)}while((a%10)*b<10);const u=a%10,t=Math.floor(a/10);const salah=""+t*b+u*b;return mc(`${nama()} menulis ${a} × ${b} = ${salah}. Bagaimana penilaianmu?`,`Simpanan puluhan belum dijumlahkan, seharusnya ${a*b}`,[`Sudah benar, hasilnya ${salah}`,`Seharusnya dijumlah, hasilnya ${a+b}`,`Kurang angka 0, seharusnya ${salah}0`],{why:1})},
+  ()=>{const u=R(3,9)*500,p=R(4,6),q=p*2;const hemat=R(0,1);const hb=u*q+(hemat?-1000:1000);return mc(`Toko menjual ${p} buku seharga Rp${(u*p).toLocaleString("id-ID")} atau ${q} buku seharga Rp${hb.toLocaleString("id-ID")}. Kamu butuh ${q} buku. Pilihan mana yang lebih hemat?`,hemat?`Satu paket isi ${q}`:`Dua paket isi ${p}`,[hemat?`Dua paket isi ${p}`:`Satu paket isi ${q}`,"Harganya sama"],{why:1})},
+  ()=>{const s=R(8,19);return num(`Dua bilangan asli berjumlah ${s}. Rancang pasangan dengan hasil kali terbesar. Berapa hasil kalinya?`,Math.floor(s/2)*Math.ceil(s/2),{why:1})},
+  ()=>{const N=pick([12,18,20,24,28,30,32,36,40,42,48]);let best=1e9;for(let d=1;d<=N;d++)if(N%d===0)best=Math.min(best,2*(d+N/d));return num(`Rancang kebun persegi panjang dari ${N} petak persegi (sisi 1 meter) dengan pagar sependek mungkin. Berapa meter panjang pagarnya?`,best,{why:1})}
+ ]
+],
+B:[
+ [
+  ()=>{const g=R(2,5),e=R(2,6);return num(`Lingkaran ini dibagi rata kepada ${g} anak. Tiap anak mendapat berapa?`,e,{dots:[g,e]})},
+  ()=>{const g=R(2,6),e=R(2,6);return num(`Dari ${g*e}, kurangi ${e} berulang kali sampai habis. Berapa kali mengurangi?`,g)},
+  ()=>{const k=R(2,5),m=R(5,9);return num(`Lanjutkan hitungan mundur: ${[0,1,2].map(i=>(m-i)*k).join(", ")}, …`,(m-3)*k)}
+ ],[
+  ()=>{const a=R(2,10),b=R(1,10);return num(`${a*b} : ${a} = …`,b)},
+  ()=>{const a=R(6,9),b=R(3,9);return num(`${a*b} : ${a} = …`,b)},
+  ()=>{const g=R(3,6),e=R(3,8);return mc(`Arti ${g*e} : ${g} yang tepat adalah …`,`${g*e} benda dibagi rata ke dalam ${g} kelompok`,[`${g} kelompok yang masing-masing berisi ${g*e} benda`,`${g*e} benda ditambah ${g} benda`,`${g*e} benda diambil ${g} benda satu kali saja`])}
+ ],[
+  ()=>{const d=R(3,8),h=R(13,32);return num(`${d*h} : ${d} = …`,h)},
+  ()=>{const h=R(12,95),d=pick([10,100]);return num(`${h*d} : ${d} = …`,h)},
+  ()=>{const d=R(4,9),h=R(6,15),u=R(1,d-1);return num(`${d*h+u} : ${d} bersisa berapa?`,u)},
+  ()=>{const d=R(4,9),h=R(12,25);return num(`${d*h} buku dibagikan sama banyak ke ${d} rak. Berapa buku di tiap rak?`,h)}
+ ],[
+  ()=>{const d=R(4,9),h=R(6,14);return num(`□ : ${d} = ${h}. Berapa □?`,d*h)},
+  ()=>{const d=R(4,9),h=R(6,14),u=R(1,d-1);return num(`□ : ${d} = ${h} sisa ${u}. Berapa □?`,d*h+u)},
+  ()=>{const a=R(6,12),b=R(13,19),n=a*b;return mc(`Diketahui ${n} : ${a} = ${b}. Cara mana yang tepat untuk memeriksanya?`,`${b} × ${a} = ${n}`,[`${b} + ${a} = ${n}`,`${n} × ${a} = ${b}`,`${n} − ${b} = ${a}`])},
+  ()=>{const k=pick([6,7,8]),m=R(4,8),u=R(1,k-1);return num(`${k*m+u} murid akan naik mobil. Satu mobil memuat ${k} murid. Paling sedikit berapa mobil yang dibutuhkan?`,m+1)},
+  ()=>{const o=pick([3,4,5,6]),p=R(4,8),i=R(10,20);let e=(p*i)%o;if(!e)e=o;return num(`Ada ${p} dus kue, tiap dus ${i} kue. Sebanyak ${e} kue dimakan, sisanya dibagi rata ke ${o} piring. Berapa kue di tiap piring?`,(p*i-e)/o)}
+ ],[
+  ()=>{const h=R(12,25),d=R(4,8),n=h*d;return num(`Jika ${n} : ${d} = ${h}, berapa hasil ${n*10} : ${d*5}? Gunakan hubungannya.`,h*2,{why:1})},
+  ()=>{const d=R(3,9),u=R(2,9),h=100+u;return mc(`${nama()} menulis ${d*h} : ${d} = ${10+u}. Bagaimana penilaianmu?`,`Angka 0 di hasil bagi terlewat, seharusnya ${h}`,[`Sudah benar, hasilnya ${10+u}`,`Seharusnya dikurangi, hasilnya ${d*h-d}`,`Seharusnya dikali, hasilnya ${d*h*d}`],{why:1})},
+  ()=>{const [a,b,k]=pick([[4,5,20],[4,6,12],[5,6,30],[6,8,24],[3,5,15],[3,4,12]]),u=R(1,a-1);return num(`${benda()} milik ${nama()} lebih dari ${u}. Jika dibagi ${a} bersisa ${u}, dan jika dibagi ${b} juga bersisa ${u}. Berapa jumlah paling sedikit?`,k+u,{why:1})},
+  ()=>{const t=R(65,190),k=pick([6,7,8,9]),sewa=pick([4,5,6])*50000,m=Math.ceil(t/k);return num(`Rancang biaya wisata: ${t} orang menyewa mobil berkapasitas ${k} orang. Sewa satu mobil Rp${sewa.toLocaleString("id-ID")}. Berapa rupiah biaya paling sedikit? (tulis angkanya saja)`,m*sewa,{why:1})},
+  ()=>{const d=R(6,25);return num(`Sebuah bilangan dibagi ${d}. Berapa banyak kemungkinan sisa yang berbeda, termasuk 0?`,d,{why:1})}
+ ]
+]};
+
+
+const faktaLain=(h,buat)=>{const o=new Set();while(o.size<3){const x=buat();if(x[1]!==h)o.add(x[0])}return [...o]};
+const TAMBAH={
+K:[
+ [
+  ()=>{const a=R(2,5),b=R(2,6);return num(`Ada ${a} piring. Tiap piring berisi ${b} kue. Berapa kue semuanya?`,a*b)},
+  ()=>{const a=R(2,7),b=R(2,9);return num(`${Array(a).fill(b).join(" + ")} = □ × ${b}. Berapa □?`,a)},
+  ()=>{const a=R(3,12),[hewan,k]=pick([["ayam",2],["kambing",4],["semut",6]]);return num(`Ada ${a} ekor ${hewan}. Tiap ${hewan} punya ${k} kaki. Berapa kaki semuanya?`,a*k)}
+ ],[
+  ()=>{let a,b;do{a=R(2,9);b=R(3,9)}while(a===b);return mc(`Arti ${a} × ${b} adalah …`,`${b} dijumlahkan sebanyak ${a} kali`,[`${a} ditambah ${b}`,`${b} dikurangi ${a}`,`${b} dibagi ${a}`])},
+  ()=>{const a=R(3,9),b=R(3,9),h=a*b;return mc(`Perkalian mana yang hasilnya ${h}?`,`${a} × ${b}`,faktaLain(h,()=>{const x=R(2,9),y=R(2,9);return [`${x} × ${y}`,x*y]}))},
+  ()=>{const a=R(2,10),b=pick([0,1,10]);return num(`${a} × ${b} = …`,a*b)}
+ ],[
+  ()=>{const a=R(112,489),b=R(3,9);return num(`${a} × ${b} = …`,a*b)},
+  ()=>{const a=R(12,48),b=R(2,9)*10;return num(`${a} × ${b} = …`,a*b)}
+ ],[
+  ()=>{const a=R(12,98);return num(`${a} × 9 = (${a} × 10) − □. Berapa □?`,a)}
+ ],[
+  ()=>{const N=pick([12,16,18,20,24,28,30,32,36,40,42,45,48,50,54,56,60,64,72]);let c=0;for(let d=2;d<N;d++)if(N%d===0)c++;return num(`Rancang susunan ${N} kursi menjadi baris-baris sama banyak. Minimal 2 baris dan minimal 2 kursi tiap baris. Ada berapa susunan? (3 baris isi 4 berbeda dengan 4 baris isi 3)`,c,{why:1})}
+ ]
+],
+B:[
+ [
+  ()=>{const g=R(2,6),b=R(2,5);return num(`Ada ${g*b} kue. Tiap piring diisi ${b} kue. Berapa piring yang terisi?`,g)},
+  ()=>{const n=R(3,15),b=pick(["sepatu","sandal","kaus kaki"]);return num(`Ada ${n*2} buah ${b}. Berapa pasang?`,n)},
+  ()=>{const g=R(2,5),k=R(3,6);return num(`Lingkari tiap ${k} lingkaran menjadi satu kelompok. Ada berapa kelompok?`,g,{dots:[g,k]})}
+ ],[
+  ()=>{const n=R(2,99),[d,h]=pick([[1,n],[n,1]]);return num(`${n} : ${d} = …`,h)},
+  ()=>{let g,e;do{g=R(2,9);e=R(2,9)}while(g===e);return mc(`${g*e} pensil dibagikan sama banyak kepada ${g} anak. Kalimat matematikanya …`,`${g*e} : ${g}`,[`${g*e} × ${g}`,`${g*e} − ${g}`,`${g} : ${g*e}`])},
+  ()=>{const d=R(3,9),h=R(3,9);return mc(`Pembagian mana yang hasilnya ${h}?`,`${d*h} : ${d}`,faktaLain(h,()=>{const x=R(2,9),y=R(2,9);return [`${x*y} : ${x}`,y]}))}
+ ],[
+  ()=>{const d=R(3,8),h=R(104,160);return num(`${d*h} : ${d} = …`,h)},
+  ()=>{const k=R(4,8),h=R(11,24);return num(`${k*h} murid dibagi menjadi kelompok berisi ${k} orang. Berapa kelompok yang terbentuk?`,h)}
+ ],[
+  ()=>{const a=R(2,6),b=R(3,9),h=R(4,20),n=a*b*h;return num(`(${n} : ${a}) : ${b} = ${n} : □. Berapa □?`,a*b)}
+ ],[
+  ()=>{let d,n;do{d=R(6,12);n=R(40,150)}while(n%d===0);return num(`${nama()} punya ${n} ${benda()} dan ingin membaginya rata kepada ${d} anak tanpa sisa. Paling sedikit berapa yang perlu ditambahkan?`,d-n%d,{why:1})}
+ ]
+]};
+for(const op in BANK)BANK[op].forEach((a,i)=>a.push(...TAMBAH[op][i]));
+
+/* Indikator tiap bentuk soal (urutannya sama dengan BANK) */
+const IND={
+K:[
+ ["Menghitung benda dalam susunan baris dan kolom","Menjumlahkan bilangan yang sama berulang","Melanjutkan hitung loncat maju","Menghitung isi beberapa kelompok sama besar","Menentukan banyak suku pada penjumlahan berulang","Menghitung anggota tubuh hewan sebagai kelompok sama besar"],
+ ["Menentukan hasil fakta perkalian sampai 10 × 10","Menentukan hasil fakta perkalian 6 sampai 9","Menyatakan penjumlahan berulang sebagai perkalian","Menjelaskan arti simbol perkalian","Memilih fakta perkalian untuk suatu hasil","Mengalikan dengan 0, 1, atau 10"],
+ ["Mengalikan dua angka dengan satu angka","Mengalikan dengan 10 atau 100","Mengalikan dua angka dengan dua angka","Menyelesaikan soal cerita perkalian satu langkah","Mengalikan tiga angka dengan satu angka","Mengalikan dengan kelipatan 10"],
+ ["Memakai sifat distributif","Menentukan faktor yang belum diketahui","Menyelesaikan soal cerita dua langkah","Membandingkan dua hasil kali tanpa menghitung penuh","Menghubungkan perkalian dengan pembagian","Menghubungkan kali 9 dengan kali 10"],
+ ["Memakai hubungan antarhasil kali pada bilangan baru","Menilai dan memperbaiki kesalahan hitung","Mengevaluasi pilihan harga paling hemat","Merancang pasangan bilangan dengan hasil kali terbesar","Merancang persegi panjang dengan keliling terkecil","Menemukan semua kemungkinan susunan"]
+],
+B:[
+ [ "Membagi rata benda pada gambar","Mengurangi berulang sampai habis","Melanjutkan hitung loncat mundur","Mengelompokkan benda dengan isi yang sama","Mengelompokkan benda berpasangan","Menghitung banyak kelompok pada gambar"],
+ ["Menentukan hasil fakta pembagian dasar","Menentukan hasil fakta pembagian 6 sampai 9","Menjelaskan arti simbol pembagian","Membagi dengan 1 atau bilangan itu sendiri","Menulis kalimat matematika dari situasi bagi rata","Memilih fakta pembagian untuk suatu hasil"],
+ ["Membagi bilangan dengan satu angka","Membagi dengan 10 atau 100","Menentukan sisa pembagian","Menyelesaikan soal cerita pembagian satu langkah","Membagi dengan hasil bagi tiga angka","Menentukan banyak kelompok dalam soal cerita"],
+ ["Menentukan bilangan yang dibagi","Menentukan bilangan yang dibagi bila ada sisa","Memeriksa pembagian dengan perkalian","Menafsirkan sisa sesuai konteks","Menyelesaikan soal cerita dua langkah","Menghubungkan pembagian berurutan dengan perkalian"],
+ ["Memakai hubungan antarhasil bagi pada bilangan baru","Menilai dan memperbaiki kesalahan hitung","Menemukan bilangan yang memenuhi dua syarat sisa","Merancang perhitungan biaya paling hemat","Menggeneralisasi kemungkinan sisa","Mentransfer konsep sisa untuk mencari kekurangan"]
+]};
+const kodeSoal=(op,level,i)=>`${op}${level}.${i+1}`;
+const fase=l=>l<=2?"Sesuai batas Fase B (sampai 100)":"Sebagian besar melampaui 100: pengayaan atau Fase C";
+
+function susunSoal(level,op,n){
+ if(op==="C")return shuffle([...susunSoal(level,"K",Math.ceil(n/2)),...susunSoal(level,"B",Math.floor(n/2))]);
+ const f=shuffle(BANK[op][level-1].map((g,j)=>()=>Object.assign(g(),{id:kodeSoal(op,level,j)}))),out=new Map();
+ for(let i=0;out.size<n&&i<2000;i++){const x=f[i%f.length]();x.op=op;const k=x.q.replace(/^\S+ /,m=>/^(Ani|Budi|Citra|Dimas|Eka|Fajar|Gita|Hadi) /.test(m)?"":m);if(!out.has(k))out.set(k,x)}
+ return shuffle([...out.values()]);
+}
+
+const app=document.getElementById("app");
+const mem={};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return k in mem?mem[k]:d}};
+const save=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const HASIL="tangga_v3_hasil", SESI="tangga_v3_sesi";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* layar tanpa class "penuh" dibungkus agar tidak terlalu lebar */
+function el(html,penuh){app.innerHTML=penuh?html:`<div class="wrap">${html}</div>`;window.scrollTo(0,0);app.scrollTop=0}
+const WARNA=["#ffd3c2","#ffe59a","#c9f0a8","#a9e6f2","#d9ccff"];
+const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+const val=id=>document.getElementById(id).value.trim();
+const kunciMurid=r=>(r.nama+"|"+r.kelas).toLowerCase().replace(/\s+/g," ").trim();
+const benarnya=r=>r.log.filter(x=>x.benar).length;
+const persen=r=>Math.round(100*benarnya(r)/r.log.length);
+const status=r=>persen(r)>=80?"Tercapai":persen(r)>=50?"Berkembang":"Perlu bimbingan";
+const saran=r=>status(r)==="Tercapai"?(r.level<5?`Bisa mencoba Level ${r.level+1}.`:LEVEL[4].s):status(r)==="Berkembang"?LEVEL[r.level-1].s:(r.level>1?`Kuatkan dulu Level ${r.level-1}. ${LEVEL[r.level-2].s}`:LEVEL[0].s);
+const namaLevel=l=>`Level ${l} ${LEVEL[l-1].n}`;
+const arti=r=>status(r)==="Tercapai"?(r.level===1?"Sudah mampu menghitung benda dan kelompok, bekal untuk memahami kali dan bagi.":LEVEL[r.level-1].d):(r.level===1?LEVEL[0].d:"Kemampuan yang masih dilatih: "+LEVEL[r.level-1].d);
+async function salin(t,wadah){
+ try{await navigator.clipboard.writeText(t);wadah.innerHTML=`<p class="mute">Tersalin ✓</p>`}
+ catch(e){wadah.innerHTML=`<p class="mute">Tekan lama atau Ctrl+C untuk menyalin:</p><textarea rows="6" readonly>${esc(t)}</textarea>`;wadah.querySelector("textarea").select()}
+}
+
+/* ===== Murid ===== */
+let S=null;
+function home(){
+ const lanjut=load(SESI,null),aku=load("tangga_aku",{nama:"",kelas:""});
+ let level=0,op="K",jm=10;
+ el(`${lanjut?`<div class="card row" style="align-items:center"><b>Lanjutkan soal ${esc(lanjut.nama)}?</b><button class="pri" id="lanjut">Lanjutkan</button><button id="buang">Hapus</button></div>`:""}
+ <h1 class="kop"><img src="logo.webp" width="1000" height="500" alt="TAKAGI: Naik Level, Makin Jago Kali Bagi"><img class="halo" src="maskot-halo.webp" width="497" height="520" alt=""></h1>
+ <div class="duo">
+  <div>
+  <div class="card">
+   <label for="nm">👋 Nama lengkap</label><input id="nm" autocomplete="off" value="${esc(aku.nama)}">
+   <label for="kl">🏫 Kelas</label><input id="kl" autocomplete="off" value="${esc(aku.kelas)}" placeholder="contoh: 5A">
+   <label>📚 Materi</label><div class="row" id="ops">${Object.entries(OPH).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==="K"}"><img class="ik" src="ik-${{K:"kali",B:"bagi",C:"campur"}[k]}.webp" alt=""> ${v}</button>`).join("")}</div>
+   <label>🔢 Jumlah soal</label><div class="row" id="jm">${[5,10,20].map(v=>`<button data-v="${v}" aria-pressed="${v===10}">${v}</button>`).join("")}</div>
+  </div>
+  </div>
+  <div class="card">
+   <h2>🪜 Pilih level</h2>
+   <div class="tangga" id="lv">${LEVEL.map((l,i)=>`<button data-v="${i+1}" aria-pressed="false" style="--w:${WARNA[i]};--p:${80+i*5}%"><em class="pulau"><img src="ik-pulau${i+1}.webp" alt=""><b>${i+1}</b></em><span>${l.n}<small>${l.murid}</small></span></button>`).join("")}</div>
+   <p class="err" id="err" role="alert"></p><button class="pri" id="mulai" style="width:100%">Ayo Mulai! <img class="ik" src="ik-roket.webp" alt=""></button>
+  </div>
+ </div>
+ <div class="kaki"><button id="guru"><img class="ik" src="ik-buku.webp" alt=""> Menu guru</button><span class="kredit">Disusun oleh Desi Putrianasari, M.Pd.</span><button id="layar"><img class="ik" src="ik-layar.webp" alt=""> Layar penuh</button></div>`,true);
+ on("layar",()=>{try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();r&&r.catch(()=>{})}catch(e){}});
+ const grup=(id,f)=>document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{f(b.dataset.v);document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute("aria-pressed",x===b))});
+ grup("lv",v=>level=+v);grup("ops",v=>op=v);grup("jm",v=>jm=+v);
+ on("mulai",()=>{const nm=val("nm"),kl=val("kl"),err=document.getElementById("err");
+  if(!nm||!kl){err.textContent="Isi nama dan kelas dulu, ya.";return}
+  if(!level){err.textContent="Pilih levelnya dulu, ya.";return}
+  save("tangga_aku",{nama:nm,kelas:kl});
+  S={nama:nm,kelas:kl,level,op,items:susunSoal(level,op,jm),i:0,log:[],mulai:Date.now()};soal()});
+ on("lanjut",()=>{S=lanjut;soal()});
+ on("buang",()=>{save(SESI,null);home()});
+ on("guru",guruMenu);
+}
+function soal(){
+ save(SESI,S);
+ const it=S.items[S.i],t0=Date.now();let jawab="";
+ const dots=it.dots?`<div class="dots" role="img" aria-label="${it.dots[0]} baris, ${it.dots[1]} lingkaran tiap baris" style="grid-template-columns:repeat(${it.dots[1]},22px)">${"<i></i>".repeat(it.dots[0]*it.dots[1])}</div>`:"";
+ el(`<div class="kepala"><span class="pil">${esc(S.nama)}</span><span class="pil">${namaLevel(S.level)}</span><span class="pil">Soal ${S.i+1} / ${S.items.length}</span></div>
+ <div class="steps"><span style="width:${100*S.i/S.items.length}%"></span></div>
+ <div class="duo">
+  <div class="card"><div class="q">${esc(it.q)}</div>${dots}
+   ${it.why?`<label for="why">✏️ Ceritakan caramu</label><textarea id="why" rows="3" maxlength="280" placeholder="Aku tahu karena …"></textarea>`:""}
+   <img class="pikir" src="maskot-pikir.webp" width="424" height="520" alt=""></div>
+  <div class="card">
+   ${it.type==="mc"?`<div class="pilihan">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}" aria-pressed="false">${esc(o)}</button>`).join("")}</div>`
+   :`<input id="ans" inputmode="none" autocomplete="off" aria-label="Jawabanmu" placeholder="?">
+     <div class="tombol">${[1,2,3,4,5,6,7,8,9,"⌫",0,"C"].map(t=>`<button data-t="${t}" aria-label="${t==="⌫"?"hapus satu angka":t==="C"?"kosongkan":t}">${t}</button>`).join("")}</div>`}
+   <p class="err" id="err" role="alert"></p>
+   <div class="row"><button id="skip">Aku belum bisa</button><button class="pri" id="kirim">Jawab ✔</button></div>
+  </div>
+ </div>`,true);
+ document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{jawab=it.opts[+b.dataset.i];document.querySelectorAll(".opt").forEach(x=>{x.classList.toggle("sel",x===b);x.setAttribute("aria-pressed",x===b)})});
+ const inp=document.getElementById("ans");
+ if(inp){inp.focus({preventScroll:true});inp.onkeydown=e=>{if(e.key==="Enter"&&!e.repeat)kirim()}}
+ document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const t=b.dataset.t;inp.value=t==="C"?"":t==="⌫"?inp.value.slice(0,-1):(inp.value+t).slice(0,9)});
+ function proses(j){
+  const w=document.getElementById("why");
+  S.log.push({id:it.id,op:it.op,q:it.q,jawab:j,kunci:it.a,benar:it.type==="num"?j!==""&&Number(j)===Number(it.a):j===it.a,cara:w?w.value.trim():"",detik:Math.round((Date.now()-t0)/1000)});
+  S.i++;S.i<S.items.length?soal():selesai();
+ }
+ function kirim(){
+  const j=inp?inp.value.replace(/[.\s]/g,"").replace(/^Rp/i,""):jawab;
+  if(j===""||(inp&&!/^\d+$/.test(j))){document.getElementById("err").textContent=inp?"Tulis jawaban berupa angka.":"Pilih satu jawaban dulu.";return}
+  proses(j);
+ }
+ on("kirim",kirim);on("skip",()=>proses(""));
+}
+const tulis=x=>x.q.includes("□")?x.q.replace("□",x.kunci):x.q.replace("…",x.kunci);
+function selesai(){
+ const r={id:Date.now(),nama:S.nama,kelas:S.kelas,tanggal:new Date().toLocaleDateString("id-ID"),level:S.level,op:S.op,menit:Math.max(1,Math.round((Date.now()-S.mulai)/60000)),log:S.log};
+ const all=load(HASIL,[]);all.push(r);save(HASIL,all);save(SESI,null);
+ const salah=r.log.filter(x=>!x.benar);
+ const bintang=persen(r)>=80?3:persen(r)>=50?2:1;
+ el(`<div class="judul">${bintang>1?`<img class="hore" src="maskot-hore.webp" width="548" height="520" alt="">`:`<img class="hore" src="maskot-halo.webp" width="497" height="520" alt="">`}<h1>Selesai, ${esc(r.nama)}!</h1></div>
+ <div class="duo">
+  <div class="card" style="text-align:center"><div class="bintang" role="img" aria-label="${bintang} dari 3 bintang">${[1,2,3].map(n=>`<img src="ik-bintang${n>bintang?"-kosong":""}.webp" alt="">`).join("")}</div>
+   <h2>${namaLevel(r.level)}: ${status(r)}</h2><p>Benar ${benarnya(r)} dari ${r.log.length}</p></div>
+  <div class="card">${salah.length?`<h2>💪 Ayo pelajari lagi</h2><ul>${salah.map(x=>`<li>${esc(tulis(x))}${x.q.includes("…")||x.q.includes("□")?"":` <br><span class="mute">Jawaban: ${esc(x.kunci)}</span>`}</li>`).join("")}</ul>`:"<h2>🎉 Semua benar. Hebat!</h2>"}</div>
+ </div>
+ <div class="card"><p class="mute">Memakai HP sendiri? Salin kode hasil dan kirim ke Bu Guru.</p><button id="salin">Salin kode hasil</button><div id="msg"></div></div>
+ <button class="pri" id="home">Kembali ke awal</button>`,true);
+ on("salin",()=>salin(kodeHasil(r),document.getElementById("msg")));on("home",home);
+}
+
+/* ===== Kode hasil ===== */
+const cek=t=>{let h=7;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h.toString(36)};
+function kodeHasil(r){const b=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(r))));return `TB3.${b}.${cek(b)}#`}
+const teks=v=>typeof v==="string"&&v.length<=400;
+const sah=r=>Number.isFinite(r.id)&&teks(r.nama)&&teks(r.kelas)&&teks(r.tanggal)&&Number.isFinite(r.menit)&&Number.isInteger(r.level)&&!!LEVEL[r.level-1]&&!!OPH[r.op]&&Array.isArray(r.log)&&r.log.length>0&&r.log.every(x=>OPH[x.op]&&teks(x.q)&&teks(x.jawab)&&teks(x.kunci)&&teks(x.cara)&&typeof x.benar==="boolean"&&Number.isFinite(x.detik));
+function impor(masuk){
+ let baru=0,ada=0;
+ const bersih=masuk.replace(/\s/g,""),semua=bersih.match(/TB3\.[A-Za-z0-9+\/=]+\.[a-z0-9]+#/g)||[];
+ let rusak=(bersih.split("TB3.").length-1)-semua.length;
+ for(const k of semua){
+  try{const [,b,c]=k.slice(0,-1).split(".");if(cek(b)!==c)throw 0;
+   const r=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),x=>x.charCodeAt(0))));
+   if(!sah(r))throw 0;
+   const all=load(HASIL,[]);
+   if(all.some(x=>x.id===r.id&&kunciMurid(x)===kunciMurid(r)))ada++;else{all.push(r);all.sort((a,b)=>a.id-b.id);save(HASIL,all);baru++}
+  }catch(e){rusak++}
+ }
+ return {baru,ada,rusak};
+}
+
+/* ===== Guru ===== */
+let terbuka=false;
+function guruMenu(){
+ const pin=load("tangga_pin","");
+ if(pin&&!terbuka){
+  el(`<h1>Menu Guru</h1><div class="card"><label for="pin">PIN guru</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><p class="err" id="err"></p><button class="pri" id="buka">Buka</button></div><button id="home">Kembali</button>`);
+  on("buka",()=>{if(val("pin")===pin){terbuka=true;guruMenu()}else document.getElementById("err").textContent="PIN salah."});
+  on("home",home);return}
+ el(`<h1>Menu Guru</h1>
+ <div class="card"><button class="opt" id="rekap">📊 Rekap hasil dan laporan orang tua</button><button class="opt" id="kisi">🗂️ Bank soal dan kisi-kisi</button><button class="opt" id="masuk">📥 Masukkan kode hasil / cadangan</button></div>
+ <div class="card"><h2>Arti level</h2>${LEVEL.map((l,i)=>`<p><b>${i+1}. ${l.n} (${l.e})</b><br><span class="mute">${l.d}</span></p>`).join("")}</div>
+ <div class="card"><label for="pinb">${pin?"Ganti":"Buat"} PIN guru</label><input id="pinb" type="password" inputmode="numeric" autocomplete="off"><p id="msg" class="mute"></p><button id="simpan">Simpan PIN</button></div>
+ <button id="home">Kembali</button>`);
+ on("rekap",rekap);on("kisi",()=>kisi("K",1));on("masuk",layarImpor);
+ on("simpan",()=>{const v=val("pinb");if(v.length<4){document.getElementById("msg").textContent="PIN minimal 4 angka.";return}save("tangga_pin",v);terbuka=true;document.getElementById("msg").textContent="PIN tersimpan."});
+ on("home",()=>{terbuka=false;home()});
+}
+const contohBentuk=(op,level,i)=>{const g=BANK[op][level-1][i],u=new Set();let c;for(let k=0;k<1500;k++){const x=g();c=c||x;u.add(x.q+"|"+x.a)}return {x:c,v:u.size}};
+function kisi(op,level){
+ const baris=IND[op][level-1].map((ind,i)=>({kode:kodeSoal(op,level,i),ind,...contohBentuk(op,level,i)}));
+ el(`<h1>Bank Soal dan Kisi-kisi</h1>
+ <div class="card"><p class="mute">Dasar level: Taksonomi SOLO (Biggs dan Collis, 1982). Pemetaan soal ke level disusun pengembang dan belum divalidasi ahli maupun diujicobakan.</p>
+ <div class="row">${["K","B"].map(o=>`<button data-o="${o}" aria-pressed="${o===op}">${OPH[o]}</button>`).join("")}</div>
+ <div class="row" style="margin-top:8px">${[1,2,3,4,5].map(l=>`<button data-l="${l}" aria-pressed="${l===level}" style="flex:1 1 50px">${l}</button>`).join("")}</div></div>
+ <div class="card"><h2>${OPH[op]}, ${namaLevel(level)}</h2><p class="mute">${LEVEL[level-1].d}<br>${fase(level)}.</p>
+ ${baris.map(b=>`<p><b>${b.kode} ${b.ind}</b><br>${esc(b.x.q)}${b.x.opts?`<br><span class="mute">Pilihan: ${b.x.opts.map(esc).join(" · ")}</span>`:""}<br><span class="mute">Kunci: ${esc(b.x.a)} · variasi: sekitar ${b.v}</span></p>`).join("")}
+ <button id="acak">Acak contoh lain</button></div>
+ <button class="pri" id="salin">Salin seluruh kisi-kisi untuk validasi</button><div id="msg"></div>
+ <p><button id="back">Kembali</button></p>`);
+ document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>kisi(b.dataset.o,level));
+ document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>kisi(op,+b.dataset.l));
+ on("acak",()=>kisi(op,level));on("back",guruMenu);
+ on("salin",()=>{const rows=[["Kode","Materi","Level","Indikator","Contoh soal","Pilihan","Kunci","Penilaian validator (sesuai/revisi)","Catatan"]];
+  for(const o of ["K","B"])for(let l=1;l<=5;l++)IND[o][l-1].forEach((ind,i)=>{const x=BANK[o][l-1][i]();rows.push([kodeSoal(o,l,i),OPH[o],namaLevel(l),ind,x.q,(x.opts||[]).join(" / "),x.a,"",""])});
+  salin(rows.map(r=>r.map(c=>/^[=+\-@]/.test(c)?"'"+c:c).join("\t")).join("\n"),document.getElementById("msg"))});
+}
+function layarImpor(){
+ el(`<h1>Masukkan Kode Hasil</h1><div class="card"><label for="tx">Tempel kode dari murid (boleh banyak sekaligus)</label><textarea id="tx" rows="8"></textarea><p id="msg" class="mute"></p><button class="pri" id="ok">Masukkan</button></div>
+ <div class="card"><h2>Cadangan data</h2><p class="mute">Salin seluruh data lalu simpan di dokumen. Untuk memulihkan, tempel di kotak di atas.</p><button id="cad">Salin cadangan</button><div id="msg2"></div></div>
+ <button id="back">Kembali</button>`);
+ on("ok",()=>{const h=impor(val("tx"));document.getElementById("msg").textContent=`${h.baru} hasil ditambahkan, ${h.ada} sudah ada, ${h.rusak} tidak terbaca.`;if(h.baru&&!h.rusak)document.getElementById("tx").value=""});
+ on("cad",()=>{const t=load(HASIL,[]).map(kodeHasil).join("\n"),w=document.getElementById("msg2");t?salin(t,w):w.textContent="Belum ada data."});
+ on("back",guruMenu);
+}
+function rekap(){
+ const all=load(HASIL,[]);
+ const murid=new Map();all.forEach(r=>murid.set(kunciMurid(r),r));
+ el(`<h1>Rekap Hasil</h1>${all.length?`
+ <div class="card"><h2>Laporan per murid</h2>${[...murid.values()].sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama)).map(r=>`<button class="opt" data-k="${esc(kunciMurid(r))}">${esc(r.nama)} (${esc(r.kelas)})</button>`).join("")}</div>
+ <div class="card tbl"><h2>Semua hasil</h2><table><tr><th>Nama</th><th>Level</th><th>Materi</th><th>Benar</th><th></th></tr>${all.map((r,i)=>`<tr><td>${esc(r.nama)}<br><span class="mute">${esc(r.kelas)} · ${esc(r.tanggal)}</span></td><td>${r.level}<br><span class="mute">${status(r)}</span></td><td>${OPH[r.op]}</td><td>${benarnya(r)}/${r.log.length}</td><td><button data-i="${i}">Rincian</button></td></tr>`).join("")}</table></div>
+ <button class="pri" id="salin">Salin rekap untuk Excel</button><div id="msg"></div>
+ <p><button id="hapus">Hapus semua data</button></p><div id="konfirm"></div>`:`<div class="card">Belum ada hasil.</div>`}<p><button id="back">Kembali</button></p>`);
+ document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>laporan(b.dataset.k));
+ document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>rincian(all[+b.dataset.i]));
+ on("salin",()=>{const q=v=>{let s=String(v).replace(/[\t\r\n]+/g," ");return /^[=+\-@]/.test(s)?"'"+s:s};
+  salin([["Tanggal","Nama","Kelas","Level","Nama level","Materi","Benar","Jumlah soal","Keterangan","Menit"],...all.map(r=>[r.tanggal,r.nama,r.kelas,r.level,LEVEL[r.level-1].n,OPH[r.op],benarnya(r),r.log.length,status(r),r.menit])].map(x=>x.map(q).join("\t")).join("\n"),document.getElementById("msg"))});
+ on("hapus",()=>{document.getElementById("konfirm").innerHTML=`<div class="card">Hapus ${all.length} hasil? Tidak bisa dikembalikan.<div class="row"><button id="ya">Ya, hapus</button><button id="tidak">Batal</button></div></div>`;on("ya",()=>{save(HASIL,[]);rekap()});on("tidak",rekap)});
+ on("back",guruMenu);
+}
+function rincian(r){
+ el(`<h1>${esc(r.nama)} (${esc(r.kelas)})</h1>
+ <div class="card"><h2>${namaLevel(r.level)}: ${status(r)}</h2><p>${arti(r)}</p><p><b>Tindak lanjut:</b> ${saran(r)}</p></div>
+ <div class="card tbl"><table><tr><th>Soal</th><th>Jawaban</th><th>Kunci</th></tr>${r.log.map(x=>`<tr><td>${x.id?`<span class="mute">${esc(x.id)}</span> `:""}${esc(x.q)}${x.cara?`<br><span class="mute">Cara murid: ${esc(x.cara)}</span>`:""}</td><td>${x.benar?"✅":"❌"} ${esc(x.jawab||"(belum bisa)")}<br><span class="mute">${x.detik} dtk</span></td><td>${esc(x.kunci)}</td></tr>`).join("")}</table></div>
+ <button id="back">Kembali</button>`);
+ on("back",rekap);
+}
+function teksLaporan(k){
+ const d=load(HASIL,[]).filter(r=>kunciMurid(r)===k).sort((a,b)=>a.id-b.id),r=d[d.length-1];
+ const akhir=new Map();d.forEach(h=>h.log.forEach(x=>akhir.set(x.q,x)));
+ const latih=[...akhir.values()].filter(x=>!x.benar&&/^\d+ [×:] \d+ = …$/.test(x.q)).map(tulis);
+ return [`LAPORAN TAKAGI: PEMAHAMAN PERKALIAN DAN PEMBAGIAN`,`Nama: ${r.nama}`,`Kelas: ${r.kelas}`,``,
+ ...d.map(h=>`${h.tanggal}, ${namaLevel(h.level)} (${OPH[h.op]}): benar ${benarnya(h)}/${h.log.length}, ${status(h).toLowerCase()}`),``,
+ `Gambaran pada tes terakhir: ${arti(r)}`,
+ ...(latih.length?[`Fakta yang perlu dihafalkan lagi: ${latih.slice(0,15).join("; ")}`]:[]),
+ `Tindak lanjut: ${saran(r)}`,``,
+ `Keterangan: tercapai = benar 80% ke atas, berkembang = 50 sampai 79%, perlu bimbingan = di bawah 50%.`].join("\n");
+}
+function laporan(k){
+ const t=teksLaporan(k);
+ el(`<h1>Laporan Orang Tua</h1><div class="card" style="white-space:pre-wrap">${esc(t)}</div><button class="pri" id="salin">Salin laporan (untuk WhatsApp)</button><div id="msg"></div><p><button id="back">Kembali</button></p>`);
+ on("salin",()=>salin(t,document.getElementById("msg")));on("back",rekap);
+}
+home();
+</script>
+</body>
+</html>
